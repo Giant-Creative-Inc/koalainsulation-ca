@@ -7,22 +7,26 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-/** Enable only the homepage and the exact corporate testimonials URL. */
+/** Enable aggregate reviews only on exact corporate routes, never location pages. */
 function koala_corporate_nicejob_enabled()
 {
     if (is_front_page()) {
         return true;
     }
-    if (!is_page('testimonials')) {
-        return false;
-    }
     $request_path = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
-    $corporate_path = rtrim((string) parse_url(home_url('/testimonials'), PHP_URL_PATH), '/');
-    return $request_path === $corporate_path;
+    foreach (['testimonials', 'why-koala'] as $slug) {
+        $corporate_path = rtrim((string) parse_url(home_url('/' . $slug), PHP_URL_PATH), '/');
+        if (is_page($slug) && $request_path === $corporate_path) {
+            return true;
+        }
+    }
+    $services_path = (string) parse_url(home_url('/services/'), PHP_URL_PATH);
+    return is_singular('service')
+        && preg_match('~^' . preg_quote($services_path, '~') . '[^/]+$~', $request_path) === 1;
 }
 
 /** Reuse the homepage's provider, source filtering, visibility and scroll panel. */
-function koala_corporate_testimonials_reviews($sources)
+function koala_corporate_testimonials_reviews($sources = '')
 {
     $sources = htmlspecialchars($sources, ENT_QUOTES, 'UTF-8');
     return koala_homepage_nicejob_markup(
